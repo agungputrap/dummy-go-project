@@ -1,0 +1,37 @@
+name: CI
+
+# ─── Trigger ────────────────────────────────────────────────────────────────
+# Run this workflow every time someone opens (or updates) a pull request
+# that targets the `main` branch.
+on:
+  pull_request:
+    branches:
+      - main
+
+# ─── Jobs ───────────────────────────────────────────────────────────────────
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Check out the PR branch so the runner has your code.
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Install the Go toolchain.
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"   # pin a stable release; matches local dev
+
+      # 3. Download module dependencies (cached by setup-go automatically).
+      - name: Download dependencies
+        run: go mod download
+
+      # 4. Run all tests with verbose output.
+      #    If ANY test fails, this step exits non-zero → the whole job fails
+      #    → GitHub marks the PR check as ❌ and blocks the merge (if you
+      #      enable "Require status checks" in branch protection rules).
+      - name: Run tests
+        run: go test ./... -v
