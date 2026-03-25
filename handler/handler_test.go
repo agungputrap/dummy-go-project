@@ -118,5 +118,77 @@ func TestAdd(t *testing.T) {
 	}
 }
 
+// ─── Multiply tests ──────────────────────────────────────────────────────────
+
+func TestMultiply(t *testing.T) {
+	e := newEcho()
+
+	tests := []struct {
+		name           string
+		query          string
+		expectedStatus int
+		expectedResult *int
+	}{
+		{
+			name:           "valid integers",
+			query:          "/multiply?a=3&b=7",
+			expectedStatus: http.StatusOK,
+			expectedResult: intPtr(21),
+		},
+		{
+			name:           "multiply by zero",
+			query:          "/multiply?a=5&b=0",
+			expectedStatus: http.StatusOK,
+			expectedResult: intPtr(0),
+		},
+		{
+			name:           "negative numbers",
+			query:          "/multiply?a=-4&b=3",
+			expectedStatus: http.StatusOK,
+			expectedResult: intPtr(-12),
+		},
+		{
+			name:           "missing param a",
+			query:          "/multiply?b=5",
+			expectedStatus: http.StatusBadRequest,
+			expectedResult: nil,
+		},
+		{
+			name:           "missing param b",
+			query:          "/multiply?a=5",
+			expectedStatus: http.StatusBadRequest,
+			expectedResult: nil,
+		},
+		{
+			name:           "non-numeric a",
+			query:          "/multiply?a=foo&b=5",
+			expectedStatus: http.StatusBadRequest,
+			expectedResult: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tt.query, nil)
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, req)
+
+			if rec.Code != tt.expectedStatus {
+				t.Errorf("expected status %d, got %d", tt.expectedStatus, rec.Code)
+			}
+
+			if tt.expectedResult != nil {
+				var body map[string]int
+				if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
+					t.Fatalf("failed to decode response body: %v", err)
+				}
+				if body["result"] != *tt.expectedResult {
+					t.Errorf("expected result %d, got %d", *tt.expectedResult, body["result"])
+				}
+			}
+		})
+	}
+}
+
 // intPtr is a tiny helper to get a pointer to an int literal.
 func intPtr(i int) *int { return &i }
